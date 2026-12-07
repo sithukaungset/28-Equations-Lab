@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>28 Equations Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE everyday learning: a hands-on companion to the video "28 Equations Behind AI"
+   IDEA a lab bench on dark graph paper, the same world as the video; every equation is a small instrument you can turn
+   PICTURE each card draws its equation working, live: the curve, the ball, the bars, the noise, redrawn as sliders move
+   COLOUR fixed night palette from the video: navy graph paper, ink white; blue inputs, orange weights, red errors, green probabilities, gold highlights
+   TYPE Anton for titles and big numbers, Inter for text; equations in KaTeX
+   LAYOUT laptop: title band, then gradient descent full width as the hero, then cards two across; phone: one column, picture above controls */
+:root{color-scheme:dark;--bg:#10141f;--panel:#171d2b;--line:#2a3347;--grid:#1a2130;--ink:#e6eaf2;--mute:#97a1b4;--blue:#5aa5ff;--orange:#ffa03c;--red:#ff5c54;--green:#5fde8c;--purple:#b68eff;--gold:#ffce54;--cyan:#5adce6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:40px 40px;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05}
+a{color:var(--gold)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:clamp(28px,4vw,52px) 0 18px}
+.top h1{font-size:clamp(40px,6vw,64px);margin:0 0 10px}
+.top p{margin:0;max-width:68ch;color:var(--mute)}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px}
+.nav a{flex:none;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+.nav a:hover,.nav a:focus-visible{border-color:var(--gold);outline:none}
+</style>
+<header class="wrap top">
+  <h1>28 Equations Lab</h1>
+  <p>The hands-on companion to the video <b>28 Equations Behind AI</b>. Move the sliders and watch each equation work. Every picture is drawn live from the real formula.</p>
+  <nav class="nav" aria-label="Equations">
+    <a href="#gd">Gradient descent</a><a href="#line">Line</a><a href="#sig">Sigmoid</a><a href="#relu">ReLU</a><a href="#soft">Softmax</a><a href="#ce">Cross-entropy</a><a href="#bayes">Bayes</a><a href="#att">Attention</a><a href="#kl">KL divergence</a><a href="#bell">Bellman</a><a href="#diff">Diffusion</a><a href="#scale">Scaling law</a>
+  </nav>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:12px;align-content:start;scroll-margin-top:16px}
+#scale{grid-column:1/-1}
+.card.hero{grid-column:1/-1;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px}
+.card h2{font-size:30px;margin:0}
+.num{font:600 13px Inter,sans-serif;color:var(--mute)}
+.eq{font-size:20px;overflow-x:auto;padding:4px 0}
+.why{margin:0;color:var(--mute);font-size:15px}
+.fig{position:relative;height:260px;border-radius:10px;background:#0d111a;border:1px solid var(--line)}
+.hero .fig{height:360px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ctl{display:grid;gap:10px}
+.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px;font-weight:600}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--gold)}
+input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--gold);margin:0}
+.read{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline}
+.read .big{font-size:40px}
+.read span{color:var(--mute);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:#222a3c;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--gold)}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.on{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.bar i{display:block;height:26px;border-radius:5px;background:var(--green);transition:width .15s}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin:0}
+.status{font-weight:700}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.card.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.card{padding:16px}.read .big{font-size:32px}.fig,.hero .fig{height:240px}}
+</style>
+
+<main class="wrap grid">
+
+<section class="card hero" id="gd">
+  <div style="display:grid;gap:12px">
+    <div><div class="num">Equation 4</div><h2>Gradient descent</h2></div>
+    <div class="eq" data-tex="w \leftarrow w-\eta\,\nabla_w L,\qquad L(w)=w^2"></div>
+    <div class="fig"><canvas id="cv-gd"></canvas></div>
+  </div>
+  <div class="ctl">
+    <p class="why">Stand on a foggy hill, feel which way slopes down, take a small step. The learning rate η is the step size. Too small and it crawls; too big and it overshoots the bottom, or flies off.</p>
+    <label>Learning rate η <output id="o-lr"></output><input type="range" id="lr" min="0.02" max="1.1" step="0.01" value="0.15"></label>
+    <label>Starting weight w <output id="o-w0"></output><input type="range" id="w0" min="-5" max="5" step="0.1" value="4.5"></label>
+    <div class="btns"><button id="gd-step">Take a step</button><button id="gd-play">Play</button><button id="gd-reset">Reset</button></div>
+    <div class="read"><div><div class="big" id="gd-loss">0</div><span>error L</span></div><div><div class="big" id="gd-n">0</div><span>steps</span></div><div><div class="big" id="gd-w" style="color:var(--orange)">0</div><span>weight w</span></div></div>
+    <p class="status" id="gd-status"></p>
+    <p class="note">Each step: w moves by η × slope (2w). The bottom, w = 0, is the best weight. Try η = 0.9, then 1.05.</p>
+  </div>
+</section>
+
+<section class="card" id="line">
+  <div><div class="num">Equation 1</div><h2>The straight line</h2></div>
+  <div class="eq" data-tex="y=mx+b"></div>
+  <div class="fig"><canvas id="cv-line"></canvas></div>
+  <div class="ctl">
+    <label>Slope m: how fast it grows <output id="o-m"></output><input type="range" id="m" min="-3" max="3" step="0.1" value="1.5"></label>
+    <label>Start b: where it begins <output id="o-b"></output><input type="range" id="b" min="-4" max="6" step="0.1" value="1"></label>
+    <label>Input x <output id="o-x"></output><input type="range" id="x" min="0" max="5" step="0.1" value="3"></label>
+  </div>
+  <div class="read"><div><div class="big" id="line-y" style="color:var(--green)">0</div><span>prediction y</span></div></div>
+</section>
+
+<section class="card" id="sig">
+  <div><div class="num">Equation 5</div><h2>Sigmoid</h2></div>
+  <div class="eq" data-tex="\sigma(z)=\frac{1}{1+e^{-z}}"></div>
+  <div class="fig"><canvas id="cv-sig"></canvas></div>
+  <div class="ctl"><label>Raw score z <output id="o-z"></output><input type="range" id="z" min="-10" max="10" step="0.1" value="2"></label></div>
+  <div class="read"><div><div class="big" id="sig-p" style="color:var(--green)">0</div><span>chance this email is spam</span></div></div>
+  <p class="note">Any number in, a value between 0 and 1 out. Zero lands exactly on 50%.</p>
+</section>
+
+<section class="card" id="relu">
+  <div><div class="num">Equation 6</div><h2>ReLU</h2></div>
+  <div class="eq" data-tex="f(x)=\max(0,\,x)"></div>
+  <div class="fig"><canvas id="cv-relu"></canvas></div>
+  <div class="ctl"><label>Input x <output id="o-rx"></output><input type="range" id="rx" min="-6" max="6" step="0.1" value="-2.5"></label></div>
+  <div class="read"><div><div class="big" id="relu-y" style="color:var(--orange)">0</div><span>output</span></div></div>
+  <p class="note">Negative becomes zero, positive passes through. That one bend is what lets networks learn curves, not just lines.</p>
+</section>
+
+<section class="card" id="soft">
+  <div><div class="num">Equation 7</div><h2>Softmax: the next word</h2></div>
+  <div class="eq" data-tex="\mathrm{softmax}(z)_i=\frac{e^{z_i/T}}{\sum_j e^{z_j/T}}"></div>
+  <p class="why">“I want to eat …” Each word gets a score. Softmax turns the scores into chances that add up to 100%. T is the temperature.</p>
+  <div class="bars" id="soft-bars"></div>
+  <div class="ctl">
+    <label>Score: pizza <output id="o-z1"></output><input type="range" id="z1" min="-2" max="6" step="0.1" value="3"></label>
+    <label>Score: rice <output id="o-z2"></output><input type="range" id="z2" min="-2" max="6" step="0.1" value="2"></label>
+    <label>Score: chicken <output id="o-z3"></output><input type="range" id="z3" min="-2" max="6" step="0.1" value="1"></label>
+    <label>Temperature T <output id="o-T"></output><input type="range" id="T" min="0.2" max="3" step="0.05" value="1"></label>
+  </div>
+  <p class="note">Low temperature: the top word takes almost everything. High temperature: the chances even out.</p>
+</section>
+
+<section class="card" id="ce">
+  <div><div class="num">Equation 8</div><h2>Cross-entropy</h2></div>
+  <div class="eq" data-tex="H=-\log \hat y_{\text{correct}}"></div>
+  <div class="fig"><canvas id="cv-ce"></canvas></div>
+  <div class="ctl"><label>Chance the model gave to the right answer (cat) <output id="o-pc"></output><input type="range" id="pc" min="0.01" max="0.99" step="0.01" value="0.7"></label></div>
+  <div class="read"><div><div class="big" id="ce-l" style="color:var(--red)">0</div><span>penalty</span></div></div>
+  <p class="note">Confidently wrong costs the most: the penalty shoots up as the chance of the right answer drops toward zero.</p>
+</section>
+
+<section class="card" id="bayes">
+  <div><div class="num">Equation 12</div><h2>Bayes' theorem</h2></div>
+  <div class="eq" data-tex="P(\text{attack}\mid\text{alarm})=\frac{P(\text{alarm}\mid\text{attack})\,P(\text{attack})}{P(\text{alarm})}"></div>
+  <div class="fig"><canvas id="cv-bayes"></canvas></div>
+  <div class="ctl">
+    <label>Requests that are attacks <output id="o-prev"></output><input type="range" id="prev" min="0.1" max="20" step="0.1" value="1"></label>
+    <label>Attacks the alarm catches <output id="o-sens"></output><input type="range" id="sens" min="50" max="100" step="1" value="99"></label>
+    <label>Normal requests flagged by mistake <output id="o-fpr"></output><input type="range" id="fpr" min="0" max="20" step="0.5" value="5"></label>
+  </div>
+  <div class="read"><div><div class="big" id="bayes-p" style="color:var(--gold)">0</div><span>chance an alarm is a real attack</span></div><span id="bayes-c"></span></div>
+</section>
+
+<section class="card" id="att">
+  <div><div class="num">Equation 18</div><h2>Attention</h2></div>
+  <div class="eq" data-tex="\mathrm{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\right)V"></div>
+  <div class="fig"><canvas id="cv-att"></canvas></div>
+  <div class="btns" id="att-q"></div>
+  <div class="ctl"><label>Sharpness (how strongly scores are scaled) <output id="o-sh"></output><input type="range" id="sh" min="0.3" max="3" step="0.05" value="1"></label></div>
+  <p class="note">Pick a word: lines show how much it looks at every other word. Weights are illustrative, not from a real model.</p>
+</section>
+
+<section class="card" id="kl">
+  <div><div class="num">Equation 20</div><h2>KL divergence</h2></div>
+  <div class="eq" data-tex="D_{KL}(p\,\|\,q)=\sum_x p(x)\log\frac{p(x)}{q(x)}"></div>
+  <div class="fig"><canvas id="cv-kl"></canvas></div>
+  <div class="ctl"><label>How far the new model drifts <output id="o-dr"></output><input type="range" id="dr" min="0" max="1" step="0.01" value="0.4"></label></div>
+  <div class="read"><div><div class="big" id="kl-a" style="color:var(--red)">0</div><span>D(p‖q)</span></div><div><div class="big" id="kl-b" style="color:var(--purple)">0</div><span>D(q‖p)</span></div></div>
+  <p class="note">Identical gives 0. The two directions give different numbers: KL is not an ordinary distance.</p>
+</section>
+
+<section class="card" id="bell">
+  <div><div class="num">Equation 21</div><h2>The Bellman equation</h2></div>
+  <div class="eq" data-tex="Q(s,a)=r+\gamma\,\max_{a'}Q(s',a')"></div>
+  <div class="bars" id="bell-bars"></div>
+  <div class="ctl"><label>Discount γ: how much the future counts <output id="o-g"></output><input type="range" id="g" min="0" max="0.99" step="0.01" value="0.9"></label></div>
+  <p class="status" id="bell-s"></p>
+  <p class="note">Path A pays 10 now, then nothing. Path B pays 0 now, then leads to a treasure worth 22.</p>
+</section>
+
+<section class="card" id="diff">
+  <div><div class="num">Equations 25 to 28</div><h2>Diffusion: adding noise</h2></div>
+  <div class="eq" data-tex="x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon"></div>
+  <div class="fig"><canvas id="cv-diff"></canvas></div>
+  <div class="ctl"><label>Noise level (1 − ᾱ) <output id="o-nz"></output><input type="range" id="nz" min="0" max="1" step="0.01" value="0.3"></label></div>
+  <div class="read"><div><div class="big" id="d-a" style="color:var(--blue)">0</div><span>picture kept √ᾱ</span></div><div><div class="big" id="d-b" style="color:var(--red)">0</div><span>noise added √(1−ᾱ)</span></div></div>
+  <p class="note">An image generator learns to run this backwards: from pure static, one small step at a time.</p>
+</section>
+
+<section class="card" id="scale">
+  <div><div class="num">Equation 27</div><h2>Neural scaling law</h2></div>
+  <div class="eq" data-tex="L(N)=\left(\frac{N_c}{N}\right)^{\alpha_N}"></div>
+  <div class="fig"><canvas id="cv-scale"></canvas></div>
+  <div class="ctl"><label>Scaling exponent α <output id="o-al"></output><input type="range" id="al" min="0.03" max="0.4" step="0.01" value="0.15"></label></div>
+  <p class="note">Hypothetical example: error relative to a 1-billion-parameter model. A smooth curve on a log scale, an observation rather than a law of nature.</p>
+</section>
+
+</main>
+
+<style>
+footer{padding:0 0 40px;color:var(--mute);font-size:14px}
+</style>
+<footer class="wrap">Made with Claude. Companion to the video “28 Equations Behind AI”. Numbers in the attention and scaling cards are illustrative.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {ink:css('--ink'),mute:css('--mute'),line:css('--line'),blue:css('--blue'),orange:css('--orange'),red:css('--red'),green:css('--green'),purple:css('--purple'),gold:css('--gold'),cyan:css('--cyan')};
+const fmt = (v,d=2) => (Math.round(v*10**d)/10**d).toFixed(d);
+
+document.querySelectorAll('.eq').forEach(el=>{
+  try{ katex.render(el.dataset.tex, el, {displayMode:false, throwOnError:false}); }
+  catch(e){ el.textContent = el.dataset.tex; }
+});
+
+function setup(id){
+  const cv=$(id), r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  cv.width=Math.max(1,r.width*dpr); cv.height=Math.max(1,r.height*dpr);
+  const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  c.font='13px Inter, sans-serif'; c.lineJoin='round'; c.lineCap='round';
+  return [c,r.width,r.height];
+}
+function axes(c,W,H,xr,yr,o={}){
+  const p={l:o.l??44,r:16,t:16,b:30};
+  const X=x=>p.l+(x-xr[0])/(xr[1]-xr[0])*(W-p.l-p.r);
+  const Y=y=>H-p.b-(y-yr[0])/(yr[1]-yr[0])*(H-p.t-p.b);
+  c.strokeStyle=C.line; c.lineWidth=1;
+  const x0=xr[0]<=0&&xr[1]>=0?X(0):p.l, y0=yr[0]<=0&&yr[1]>=0?Y(0):H-p.b;
+  c.beginPath(); c.moveTo(p.l,y0); c.lineTo(W-p.r,y0); c.moveTo(x0,p.t); c.lineTo(x0,H-p.b); c.stroke();
+  c.fillStyle=C.mute; c.textAlign='center'; c.textBaseline='top';
+  (o.xt||[]).forEach(v=>{ if(W>=420||o.xt.indexOf(v)%2===0) c.fillText(o.xl?o.xl(v):v, X(v), H-p.b+8); });
+  c.textAlign='right'; c.textBaseline='middle';
+  (o.yt||[]).forEach(v=>c.fillText(o.yl?o.yl(v):v, p.l-8, Y(v)));
+  return [X,Y];
+}
+function curve(c,X,Y,f,a,b,col,w=3){
+  c.strokeStyle=col; c.lineWidth=w; c.beginPath();
+  for(let i=0;i<=240;i++){ const x=a+(b-a)*i/240, y=f(x); i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)); }
+  c.stroke();
+}
+function dot(c,x,y,r,col){ c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
+function txt(c,s,x,y,col,al='left',f='600 14px Inter, sans-serif'){ c.font=f; c.fillStyle=col; c.textAlign=al; c.textBaseline='middle'; c.lineWidth=4; c.strokeStyle='#0d111a'; c.strokeText(s,x,y); c.fillText(s,x,y); }
+const val = id => parseFloat($(id).value);
+
+/* ---------- gradient descent ---------- */
+const gd={w:4.5,n:0,trail:[],timer:null};
+function gdReset(){ gd.w=val('w0'); gd.n=0; gd.trail=[gd.w]; drawGD(); }
+function gdStep(){ if(Math.abs(gd.w)>1e6) return; gd.w=gd.w-val('lr')*2*gd.w; gd.n++; gd.trail.push(gd.w); if(gd.trail.length>60) gd.trail.shift(); drawGD(); }
+function drawGD(){
+  const lr=val('lr'); $('o-lr').textContent=fmt(lr); $('o-w0').textContent=fmt(val('w0'),1);
+  const [c,W,H]=setup('cv-gd');
+  const [X,Y]=axes(c,W,H,[-6,6],[0,36],{xt:[-6,-4,-2,0,2,4,6],yt:[0,10,20,30]});
+  curve(c,X,Y,w=>w*w,-6,6,C.orange,4);
+  const pts=gd.trail.filter(w=>Math.abs(w)<=6.5);
+  c.strokeStyle='rgba(255,206,84,.5)'; c.lineWidth=2; c.setLineDash([5,5]); c.beginPath();
+  pts.forEach((w,i)=>{ i?c.lineTo(X(w),Y(w*w)):c.moveTo(X(w),Y(w*w)); }); c.stroke(); c.setLineDash([]);
+  pts.slice(0,-1).forEach(w=>dot(c,X(w),Y(w*w),4,C.blue));
+  const w=gd.w;
+  if(Math.abs(w)<=6.5){
+    const s=2*w; c.strokeStyle=C.gold; c.lineWidth=2; c.beginPath(); c.moveTo(X(w-1.1),Y(w*w-s*1.1)); c.lineTo(X(w+1.1),Y(w*w+s*1.1)); c.stroke();
+    c.shadowColor='rgba(255,255,255,.6)'; c.shadowBlur=14; dot(c,X(w),Y(w*w)-12,12,'#fff'); c.shadowBlur=0;
+  } else txt(c,'The ball flew off the chart',W/2,40,C.red,'center');
+  txt(c,'error L = w²',X(-5.8),Y(33),C.mute);
+  const L=w*w; $('gd-loss').textContent=Math.abs(L)<1e5?fmt(L):'huge'; $('gd-loss').style.color=L<0.05?C.green:C.red;
+  $('gd-n').textContent=gd.n; $('gd-w').textContent=Math.abs(w)<1e5?fmt(w):'∞';
+  const k=Math.abs(1-2*lr);
+  $('gd-status').textContent= k<0.5?'Good step size: it heads straight to the bottom.': lr<0.5?'Small steps: safe, but slow.': k<1?'Big steps: it overshoots and zig-zags, but still settles.': k===1?'Exactly on the edge: it bounces forever.':'Too big: every step overshoots further. It diverges.';
+  $('gd-status').style.color= k<1?C.green:C.red;
+}
+$('gd-step').onclick=gdStep;
+$('gd-reset').onclick=()=>{ stopGD(); gdReset(); };
+function stopGD(){ clearInterval(gd.timer); gd.timer=null; $('gd-play').textContent='Play'; $('gd-play').classList.remove('on'); }
+$('gd-play').onclick=()=>{ if(gd.timer){stopGD();return;} if(gd.n>=40||Math.abs(gd.w)>6.5||Math.abs(gd.w)<1e-3) gdReset(); $('gd-play').textContent='Pause'; $('gd-play').classList.add('on'); gd.timer=setInterval(()=>{ gdStep(); if(gd.n>=40||Math.abs(gd.w)>50||Math.abs(gd.w)<1e-3) stopGD(); },450); };
+$('lr').oninput=drawGD; $('w0').oninput=()=>{ stopGD(); gdReset(); };
+
+/* ---------- line ---------- */
+function drawLine(){
+  const m=val('m'), b=val('b'), x=val('x'), y=m*x+b;
+  $('o-m').textContent=fmt(m,1); $('o-b').textContent=fmt(b,1); $('o-x').textContent=fmt(x,1); $('line-y').textContent=fmt(y,2);
+  const [c,W,H]=setup('cv-line');
+  const [X,Y]=axes(c,W,H,[-1,6],[-6,14],{xt:[0,1,2,3,4,5],yt:[-5,0,5,10]});
+  curve(c,X,Y,t=>m*t+b,-1,6,C.orange,4);
+  c.setLineDash([6,5]); c.lineWidth=2;
+  c.strokeStyle=C.blue; c.beginPath(); c.moveTo(X(x),Y(0)); c.lineTo(X(x),Y(y)); c.stroke();
+  c.strokeStyle=C.green; c.beginPath(); c.moveTo(X(x),Y(y)); c.lineTo(X(0),Y(y)); c.stroke(); c.setLineDash([]);
+  dot(c,X(x),Y(y),8,'#fff');
+  dot(c,X(0),Y(b),6,C.purple);
+  txt(c,'b',X(0)+10,Y(b)+14,C.purple);
+  txt(c,'y = '+fmt(y,1),X(x)+12,Y(y)-14,C.green);
+}
+['m','b','x'].forEach(i=>$(i).oninput=drawLine);
+
+/* ---------- sigmoid ---------- */
+function drawSig(){
+  const z=val('z'), s=1/(1+Math.exp(-z));
+  $('o-z').textContent=fmt(z,1); $('sig-p').textContent=fmt(s*100,1)+'%';
+  const [c,W,H]=setup('cv-sig');
+  const [X,Y]=axes(c,W,H,[-10,10],[0,1],{xt:[-10,-5,0,5,10],yt:[0,0.5,1]});
+  c.strokeStyle=C.line; c.setLineDash([4,6]); c.beginPath(); c.moveTo(X(-10),Y(0.5)); c.lineTo(X(10),Y(0.5)); c.stroke(); c.setLineDash([]);
+  curve(c,X,Y,t=>1/(1+Math.exp(-t)),-10,10,C.green,4);
+  dot(c,X(z),Y(s),9,'#fff');
+  txt(c,fmt(s,3),X(z)+(z<6?14:-14),Y(s)+(s>0.9?18:-16),C.ink,z<6?'left':'right');
+}
+$('z').oninput=drawSig;
+
+/* ---------- relu ---------- */
+function drawRelu(){
+  const x=val('rx'), y=Math.max(0,x);
+  $('o-rx').textContent=fmt(x,1); $('relu-y').textContent=fmt(y,1);
+  const [c,W,H]=setup('cv-relu');
+  const [X,Y]=axes(c,W,H,[-6,6],[-1,6.5],{xt:[-6,-3,0,3,6],yt:[0,3,6]});
+  curve(c,X,Y,t=>Math.max(0,t),-6,6,C.orange,4);
+  c.strokeStyle=C.blue; c.lineWidth=2; c.setLineDash([6,5]); c.beginPath(); c.moveTo(X(x),Y(0)); c.lineTo(X(x),Y(y)); c.stroke(); c.setLineDash([]);
+  dot(c,X(x),Y(y),9,'#fff');
+  txt(c,x<0?'blocked: 0':'passes: '+fmt(y,1),X(x)+(x<3?14:-14),Y(y)-18,x<0?C.mute:C.orange,x<3?'left':'right');
+}
+$('rx').oninput=drawRelu;
+
+/* ---------- softmax ---------- */
+function drawSoft(){
+  const T=val('T'), zs=[val('z1'),val('z2'),val('z3')], names=['Pizza','Rice','Chicken'];
+  ['z1','z2','z3'].forEach((k,i)=>$('o-'+k).textContent=fmt(zs[i],1)); $('o-T').textContent=fmt(T,2);
+  const mx=Math.max(...zs), e=zs.map(z=>Math.exp((z-mx)/T)), S=e.reduce((a,b)=>a+b,0), p=e.map(v=>v/S);
+  $('soft-bars').innerHTML=p.map((v,i)=>`<div class="bar"><span>${names[i]}</span><i style="width:${(v*100).toFixed(1)}%"></i><b>${(v*100).toFixed(1)}%</b></div>`).join('')+
+    `<div class="bar"><span>Total</span><span></span><b style="color:var(--green)">100%</b></div>`;
+}
+['z1','z2','z3','T'].forEach(i=>$(i).oninput=drawSoft);
+
+/* ---------- cross-entropy ---------- */
+function drawCE(){
+  const p=val('pc'), L=-Math.log(p);
+  $('o-pc').textContent=Math.round(p*100)+'%'; $('ce-l').textContent=fmt(L,2);
+  const [c,W,H]=setup('cv-ce');
+  const [X,Y]=axes(c,W,H,[0,1],[0,5],{xt:[0,0.25,0.5,0.75,1],xl:v=>Math.round(v*100)+'%',yt:[0,1,2,3,4,5]});
+  curve(c,X,Y,t=>Math.min(5.2,-Math.log(Math.max(t,0.004))),0.004,1,C.red,4);
+  dot(c,X(p),Y(L),9,'#fff');
+  txt(c,p>0.5?'confident and right: tiny penalty':'unsure or wrong: big penalty',X(p)+(p<0.55?14:-14),Y(L)-18,C.ink,p<0.55?'left':'right');
+}
+$('pc').oninput=drawCE;
+
+/* ---------- bayes ---------- */
+function drawBayes(){
+  const prev=val('prev')/100, sens=val('sens')/100, fpr=val('fpr')/100;
+  $('o-prev').textContent=fmt(prev*100,1)+'%'; $('o-sens').textContent=Math.round(sens*100)+'%'; $('o-fpr').textContent=fmt(fpr*100,1)+'%';
+  const N=10000, A=Math.round(N*prev), TP=Math.round(A*sens), FP=Math.round((N-A)*fpr), post=TP+FP?TP/(TP+FP):0;
+  $('bayes-p').textContent=fmt(post*100,1)+'%';
+  $('bayes-c').textContent=`Out of 10,000: ${A} attacks, ${TP} caught, ${FP} false alarms`;
+  const [c,W,H]=setup('cv-bayes');
+  const cols=125, rows=80, cs=Math.min((W-20)/cols,(H-34)/rows), ox=(W-cols*cs)/2, oy=8;
+  let seed=7; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const idx=[...Array(N).keys()]; for(let i=N-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]]; }
+  const kind=new Uint8Array(N);
+  for(let k=0;k<N;k++){ const id=idx[k]; kind[id]= k<TP?1 : k<A?2 : k<A+FP?3 : 0; }
+  const col=['#2e3546',C.red,'#7a3f3c',C.gold];
+  for(let i=0;i<N;i++){ c.fillStyle=col[kind[i]]; c.fillRect(ox+(i%cols)*cs,oy+Math.floor(i/cols)*cs,Math.max(1,cs-1),Math.max(1,cs-1)); }
+  txt(c,'■ caught attack',ox,H-12,C.red,'left','600 13px Inter'); txt(c,'■ false alarm',ox+130,H-12,C.gold,'left','600 13px Inter'); txt(c,'■ missed attack',ox+240,H-12,'#c07a74','left','600 13px Inter');
+}
+['prev','sens','fpr'].forEach(i=>$(i).oninput=drawBayes);
+
+/* ---------- attention ---------- */
+const AW=['The','animal',"didn't",'cross','the','road','because','it','was','tired'];
+const REL={ it:[0.2,3.2,0.1,0.6,0.2,1.6,0.3,0.8,0.4,1.2], tired:[0.1,2.6,0.4,0.3,0.1,0.9,0.5,1.8,1.0,0.6], cross:[0.2,1.9,1.4,0.6,0.5,2.4,0.3,0.3,0.1,0.4] };
+let attQ='it';
+$('att-q').innerHTML=Object.keys(REL).map(k=>`<button data-q="${k}">“${k}”</button>`).join('');
+$('att-q').querySelectorAll('button').forEach(b=>b.onclick=()=>{ attQ=b.dataset.q; drawAtt(); });
+function drawAtt(){
+  const sh=val('sh'); $('o-sh').textContent=fmt(sh,2);
+  $('att-q').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.q===attQ));
+  const r=REL[attQ], e=r.map(v=>Math.exp(v*sh)), S=e.reduce((a,b)=>a+b,0), w=e.map(v=>v/S);
+  const [c,W,H]=setup('cv-att');
+  const narrow=W<560, fs=narrow?13:16; c.font=`600 ${fs}px Inter, sans-serif`;
+  const gap=narrow?8:16, widths=AW.map(s=>c.measureText(s).width), total=widths.reduce((a,b)=>a+b,0)+gap*(AW.length-1);
+  let sc=Math.min(1,(W-24)/total), x=(W-total*sc)/2; const xs=[];
+  widths.forEach(wd=>{ xs.push(x+wd*sc/2); x+=(wd+gap)*sc; });
+  const yb=H-60, qi=AW.indexOf(attQ), best=w.indexOf(Math.max(...w.filter((_,i)=>i!==qi)));
+  AW.forEach((_,j)=>{ if(j===qi) return; const x0=xs[qi], x1=xs[j], cx=(x0+x1)/2, rx=Math.abs(x1-x0)/2, ry=Math.min(yb-20,rx*0.8);
+    c.strokeStyle=j===best?C.gold:'rgba(120,160,230,.8)'; c.lineWidth=1+26*w[j]; c.beginPath(); c.ellipse(cx,yb-14,rx,ry,0,Math.PI,2*Math.PI); c.stroke(); });
+  c.save(); c.scale(1,1);
+  AW.forEach((s,j)=>{ txt(c,s,xs[j],yb+6,j===qi||j===best?C.gold:C.ink,'center',`600 ${Math.round(fs*sc)}px Inter, sans-serif`);
+    if(j!==qi) txt(c,Math.round(w[j]*100)+'%',xs[j],yb+32,j===best?C.gold:C.mute,'center','600 12px Inter, sans-serif'); });
+  c.restore();
+}
+$('sh').oninput=drawAtt;
+
+/* ---------- KL ---------- */
+const KP=[0.1,0.4,0.35,0.15], KF=[0.45,0.08,0.17,0.3];
+function drawKL(){
+  const d=val('dr'); $('o-dr').textContent=Math.round(d*100)+'%';
+  const q=KP.map((v,i)=>v*(1-d)+KF[i]*d);
+  const kl=(a,b)=>a.reduce((s,v,i)=>s+v*Math.log(v/b[i]),0);
+  $('kl-a').textContent=fmt(kl(KP,q),3); $('kl-b').textContent=fmt(kl(q,KP),3);
+  const [c,W,H]=setup('cv-kl');
+  const [X,Y]=axes(c,W,H,[0,4],[0,0.5],{yt:[0,0.25,0.5],yl:v=>Math.round(v*100)+'%'});
+  const bw=(X(1)-X(0))*0.3;
+  KP.forEach((v,i)=>{ const cx=X(i+0.5);
+    c.fillStyle=C.blue; c.fillRect(cx-bw-2,Y(v),bw,Y(0)-Y(v));
+    c.fillStyle=C.orange; c.fillRect(cx+2,Y(q[i]),bw,Y(0)-Y(q[i]));
+    txt(c,'ABCD'[i],cx,H-16,C.mute,'center'); });
+  txt(c,'■ original p',X(0)+8,Y(0.48),C.blue); txt(c,'■ new q',X(0)+120,Y(0.48),C.orange);
+}
+$('dr').oninput=drawKL;
+
+/* ---------- bellman ---------- */
+function drawBell(){
+  const g=val('g'), A=10, B=g*22; $('o-g').textContent=fmt(g,2);
+  const mx=22;
+  $('bell-bars').innerHTML=[['Path A','10 now + γ×0',A,'var(--orange)'],['Path B','0 now + γ×22',B,'var(--green)']].map(r=>
+    `<div class="bar"><span>${r[0]}</span><i style="width:${(r[2]/mx*100).toFixed(1)}%;background:${r[3]}"></i><b>${fmt(r[2],1)}</b></div><p class="note" style="margin:-4px 0 4px">${r[1]}</p>`).join('');
+  const s=$('bell-s');
+  s.textContent= Math.abs(A-B)<0.15?'A tie: both paths are worth the same.': B>A?`Path B wins. With γ = ${fmt(g,2)} the future treasure is worth waiting for.`:`Path A wins. With γ = ${fmt(g,2)} the future counts too little, so take the 10 now.`;
+  s.style.color=B>A?C.green:C.orange;
+}
+$('g').oninput=drawBell;
+
+/* ---------- diffusion ---------- */
+const DS=96; let dBase=null, dNoise=null;
+function makeDiff(){
+  dBase=new Float32Array(DS*DS*3); dNoise=new Float32Array(DS*DS*3);
+  let s=11; const r=()=>(s=s*16807%2147483647)/2147483647;
+  for(let y=0;y<DS;y++) for(let x=0;x<DS;x++){
+    const u=x/DS, v=y/DS; let col=[120+100*v,170+50*v,245-30*v];
+    if((u-.72)**2+(v-.25)**2<.012) col=[255,226,120];
+    if(v>.55-.22*Math.exp(-(((u-.3)/.18)**2))-.1*Math.exp(-(((u-.75)/.12)**2))) col=[60+40*v,110+40*v,80+20*v];
+    if(v>.78) col=[60,120+30*v,190+20*v];
+    for(let k=0;k<3;k++){ dBase[(y*DS+x)*3+k]=col[k]/127.5-1;
+      const a=Math.max(1e-9,r()), b=r(); dNoise[(y*DS+x)*3+k]=Math.sqrt(-2*Math.log(a))*Math.cos(6.2832*b); }
+  }
+}
+function drawDiff(){
+  if(!dBase) makeDiff();
+  const nz=val('nz'), ab=1-nz, sa=Math.sqrt(ab), sb=Math.sqrt(1-ab);
+  $('o-nz').textContent=Math.round(nz*100)+'%'; $('d-a').textContent=fmt(sa,2); $('d-b').textContent=fmt(sb,2);
+  const [c,W,H]=setup('cv-diff');
+  const off=document.createElement('canvas'); off.width=DS; off.height=DS; const oc=off.getContext('2d'), im=oc.createImageData(DS,DS);
+  for(let i=0;i<DS*DS;i++){ for(let k=0;k<3;k++){ const v=sa*dBase[i*3+k]+sb*dNoise[i*3+k]; im.data[i*4+k]=Math.max(0,Math.min(255,(v+1)*127.5)); } im.data[i*4+3]=255; }
+  oc.putImageData(im,0,0);
+  const side=Math.min(H-24,W/2-24); c.imageSmoothingEnabled=false;
+  c.drawImage(off,W/2-side/2,(H-side)/2,side,side);
+  c.strokeStyle=C.line; c.strokeRect(W/2-side/2,(H-side)/2,side,side);
+}
+$('nz').oninput=drawDiff;
+
+/* ---------- scaling ---------- */
+function drawScale(){
+  const a=val('al'); $('o-al').textContent=fmt(a,2);
+  const [c,W,H]=setup('cv-scale');
+  const [X,Y]=axes(c,W,H,[0,3],[0,1.05],{l:44,xt:[0,1,2,3],xl:v=>['1B','10B','100B','1T'][v],yt:[0,0.5,1]});
+  curve(c,X,Y,d=>10**(-a*d),0,3,C.green,4);
+  for(let i=0;i<4;i++){ const v=10**(-a*i); dot(c,X(i),Y(v),7,'#fff'); txt(c,fmt(v,2),X(i)+(i<3?10:-10),Y(v)-16,C.ink,i<3?'left':'right'); }
+  txt(c,'relative error',W-20,Y(1.0),C.mute,'right');
+}
+$('al').oninput=drawScale;
+
+const all=()=>{ drawGD(); drawLine(); drawSig(); drawRelu(); drawSoft(); drawCE(); drawBayes(); drawAtt(); drawKL(); drawBell(); drawDiff(); drawScale(); };
+gdReset(); for(let i=0;i<4;i++) gdStep();
+all();
+let rt; const ro=new ResizeObserver(()=>{ clearTimeout(rt); rt=setTimeout(all,60); });
+document.querySelectorAll('.fig').forEach(f=>ro.observe(f));
+if(document.fonts) document.fonts.ready.then(all);
+}
+</script>
+</body>
+</html>
